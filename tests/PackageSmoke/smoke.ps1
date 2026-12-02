@@ -50,7 +50,7 @@ foreach ($id in 'ControlBatyr', 'ControlBatyr.Connections', 'ControlBatyr.Requir
     } finally { $archive.Dispose() }
 }
 
-Copy-Item (Join-Path $PSScriptRoot 'Consumer.csproj'), (Join-Path $PSScriptRoot 'Consumer.cs') $consumer
+Copy-Item (Join-Path $PSScriptRoot 'Consumer.csproj'), (Join-Path $PSScriptRoot 'Consumer.cs'), (Join-Path $PSScriptRoot 'LibraryRequirements.cs') $consumer
 Copy-Item (Join-Path $PSScriptRoot 'ProjectDependency'), (Join-Path $PSScriptRoot 'Runner') $consumer -Recurse
 # Isolate the consumer from repository build defaults and configured package sources.
 Set-Content (Join-Path $consumer 'Directory.Build.props') '<Project />'
@@ -187,7 +187,7 @@ if ($LASTEXITCODE -ne 0 -or $libraryOutput -notmatch 'mermaid is ignored in the 
 $libraryModel = Get-Content (Join-Path $libraryDirectory 'business-api.json') -Raw | ConvertFrom-Json
 $description = $libraryModel.Domains[0].Operations | Where-Object { $_.Node.Name -eq 'Description' }
 if ($libraryModel.Domains.Count -ne 1 -or $libraryModel.Domains[0].Name -ne 'TicketCatalog' -or
-    $description.Requirements[0].Node.Name -ne 'Catalog_description_identifies_the_event' -or
+    $description.Requirements[0].Node.Id -ne 'A:Consumer|M:PackageSmoke.LibraryRequirements.Catalog_description_identifies_the_event' -or
     (Get-Content (Join-Path $libraryDirectory 'ticketcatalog.md') -Raw).Contains('## Diagram')) {
     throw 'The packaged library profile must document the direct project reference and link the generating project requirement.'
 }
@@ -230,7 +230,8 @@ Write-Output 'PASS: without Rules, a mutable model and an invalid requirement ta
 Invoke-Dotnet restore $project --configfile (Join-Path $consumer 'NuGet.Config') --packages $cache "-p:ControlBatyrPackageVersion=$version" "-p:UseRules=true"
 $failure = & dotnet build $project --no-restore "-p:ControlBatyrPackageVersion=$version" "-p:UseRules=true" 2>&1
 $failureCode = $LASTEXITCODE
-if ($failureCode -eq 0 -or ($failure -join "`n") -notmatch 'CB0006' -or ($failure -join "`n") -notmatch 'CB0007') {
+if ($failureCode -eq 0 -or ($failure -join "`n") -notmatch 'CB0006:.*BrokenModel' -or
+    ($failure -join "`n") -notmatch 'CB0007:.*Missing_operation_is_ignored') {
     $failure | Write-Output
     throw 'Packaged rules must reject a mutable model with CB0006 and an invalid target with CB0007.'
 }
