@@ -1,22 +1,29 @@
 <Project>
   <PropertyGroup>
+    <ControlBatyrProfile Condition="'$(ControlBatyrProfile)' == ''">business</ControlBatyrProfile>
+    <ControlBatyrDocumentationDirectory Condition="'$(ControlBatyrDocumentationDirectory)' == '' and '$(ControlBatyrProfile)' == 'library'">docs/api</ControlBatyrDocumentationDirectory>
     <ControlBatyrDocumentationDirectory Condition="'$(ControlBatyrDocumentationDirectory)' == ''">docs/business-api</ControlBatyrDocumentationDirectory>
     <ControlBatyrToolPath Condition="'$(ControlBatyrToolPath)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/any/ControlBatyr.Inspection.dll</ControlBatyrToolPath>
   </PropertyGroup>
   <Target Name="GenerateControlBatyrBusinessApi" AfterTargets="Build"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(IsCrossTargetingBuild)' != 'true'">
-    <PropertyGroup>
-      <ControlBatyrAssemblies Condition="'$(ControlBatyrAssemblies)' == ''">$(TargetPath)</ControlBatyrAssemblies>
-    </PropertyGroup>
     <ItemGroup>
-      <_ControlBatyrAssembly Include="$(ControlBatyrAssemblies)" />
+      <_ControlBatyrAssembly Include="$(ControlBatyrAssemblies)" Condition="'$(ControlBatyrAssemblies)' != ''" />
+      <_ControlBatyrAssembly Include="$(TargetPath)" Condition="'$(ControlBatyrAssemblies)' == '' and '$(ControlBatyrProfile)' != 'library'" />
       <_ControlBatyrReference Include="@(ReferencePath)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(ControlBatyrAssemblies)' == '' and '$(ControlBatyrProfile)' == 'library'">
+      <_ControlBatyrAssembly Include="@(_ResolvedProjectReferencePaths)" />
+      <_ControlBatyrTransitiveProject Include="@(_TransitiveProjectReferences)">
+        <MSBuildSourceProjectFile>%(FullPath)</MSBuildSourceProjectFile>
+      </_ControlBatyrTransitiveProject>
+      <_ControlBatyrAssembly Remove="@(_ControlBatyrTransitiveProject)" MatchOnMetadata="MSBuildSourceProjectFile" MatchOnMetadataOptions="PathLike" />
     </ItemGroup>
     <WriteLinesToFile File="$(IntermediateOutputPath)controlbatyr-assemblies.txt"
                       Lines="@(_ControlBatyrAssembly->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(IntermediateOutputPath)controlbatyr-references.txt"
                       Lines="@(_ControlBatyrReference->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)"
-          Command="dotnet &quot;$(ControlBatyrToolPath)&quot; &quot;$(ControlBatyrDocumentationDirectory)&quot; &quot;$(IntermediateOutputPath)controlbatyr-assemblies.txt&quot; &quot;$(IntermediateOutputPath)controlbatyr-references.txt&quot; &quot;$(ControlBatyrRulesPath)&quot; &quot;$(ControlBatyrCheckDocuments)&quot; &quot;$(ControlBatyrOutputs)&quot;" />
+          Command="dotnet &quot;$(ControlBatyrToolPath)&quot; &quot;$(ControlBatyrDocumentationDirectory)&quot; &quot;$(IntermediateOutputPath)controlbatyr-assemblies.txt&quot; &quot;$(IntermediateOutputPath)controlbatyr-references.txt&quot; &quot;$(ControlBatyrRulesPath)&quot; &quot;$(ControlBatyrCheckDocuments)&quot; &quot;$(ControlBatyrOutputs)&quot; &quot;$(ControlBatyrProfile)&quot; &quot;$(TargetPath)&quot;" />
   </Target>
 </Project>

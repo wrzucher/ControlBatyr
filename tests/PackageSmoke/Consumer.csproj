@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="ProjectDependency/**/*.cs;Runner/**/*.cs" />
+    <Compile Remove="Consumer.cs" Condition="'$(ControlBatyrProfile)' == 'library'" />
+    <Compile Remove="LibraryRequirements.cs" Condition="'$(ControlBatyrProfile)' != 'library'" />
     <ProjectReference Include="ProjectDependency/ProjectDependency.csproj" />
     <PackageReference Include="Markdig" Version="1.4.0" />
     <PackageReference Include="ControlBatyr" Version="$(ControlBatyrPackageVersion)" />

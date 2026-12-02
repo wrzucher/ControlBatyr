@@ -1,0 +1,411 @@
+{
+  "domains": [
+    {
+      "name": "ConnectionServiceProviderExtensions",
+      "node": {
+        "id": "A:ControlBatyr.Connections|T:ControlBatyr.ConnectionServiceProviderExtensions",
+        "name": "ConnectionServiceProviderExtensions",
+        "summary": "Wires asynchronous domain connections to publisher events.",
+        "remarks": "",
+        "sourceFile": "../../src/ControlBatyr.Connections/ConnectionServiceProviderExtensions.cs"
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr.Connections|M:ControlBatyr.ConnectionServiceProviderExtensions.ConnectDomains(System.IServiceProvider,System.Reflection.Assembly[])",
+            "name": "ConnectDomains",
+            "summary": "Call once at startup after registering publishers as singletons and building the provider. Each event starts an asynchronous action in a fresh scope; failures are logged.",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr.Connections/ConnectionServiceProviderExtensions.cs"
+          },
+          "parameters": [
+            {
+              "name": "services",
+              "type": {
+                "name": "IServiceProvider",
+                "arguments": [],
+                "suffix": ""
+              },
+              "description": ""
+            },
+            {
+              "name": "assemblies",
+              "type": {
+                "name": "",
+                "arguments": [
+                  {
+                    "name": "Assembly",
+                    "arguments": [],
+                    "suffix": ""
+                  }
+                ],
+                "suffix": "[]"
+              },
+              "description": ""
+            }
+          ],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "EventAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.EventAttribute`1",
+        "name": "EventAttribute&lt;TManager&gt;",
+        "summary": "Declares a type as an event of the domain of TManager.",
+        "remarks": ""
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.EventAttribute`1.#ctor",
+            "name": "EventAttribute",
+            "summary": "",
+            "remarks": ""
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "EventPublisherAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.EventPublisherAttribute`1",
+        "name": "EventPublisherAttribute&lt;TManager&gt;",
+        "summary": "Declares a type as the event publisher of the domain of TManager.",
+        "remarks": ""
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.EventPublisherAttribute`1.#ctor",
+            "name": "EventPublisherAttribute",
+            "summary": "",
+            "remarks": ""
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "ManagerAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.ManagerAttribute",
+        "name": "ManagerAttribute",
+        "summary": "",
+        "remarks": ""
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.ManagerAttribute.#ctor",
+            "name": "ManagerAttribute",
+            "summary": "",
+            "remarks": ""
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "ObjectModelAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.ObjectModelAttribute",
+        "name": "ObjectModelAttribute",
+        "summary": "",
+        "remarks": ""
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.ObjectModelAttribute.#ctor",
+            "name": "ObjectModelAttribute",
+            "summary": "",
+            "remarks": ""
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "OnAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.OnAttribute`1",
+        "name": "OnAttribute&lt;TPublisher&gt;",
+        "summary": "Connects a publisher event to a static action taking a manager and the event payload.",
+        "remarks": "Actions return Task and take a manager and the event payload.",
+        "sourceFile": "../../src/ControlBatyr/OnAttribute.cs"
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.OnAttribute`1.#ctor(System.String)",
+            "name": "OnAttribute",
+            "summary": "Connects a publisher event to a static action taking a manager and the event payload.",
+            "remarks": "Actions return Task and take a manager and the event payload.",
+            "sourceFile": "../../src/ControlBatyr/OnAttribute.cs"
+          },
+          "parameters": [
+            {
+              "name": "eventName",
+              "type": {
+                "name": "string",
+                "arguments": [],
+                "suffix": ""
+              },
+              "description": ""
+            }
+          ],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        },
+        {
+          "node": {
+            "id": "A:ControlBatyr|P:ControlBatyr.OnAttribute`1.EventName",
+            "name": "EventName",
+            "summary": "",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr/OnAttribute.cs"
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "string",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "PersistenceAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.PersistenceAttribute",
+        "name": "PersistenceAttribute",
+        "summary": "",
+        "remarks": ""
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.PersistenceAttribute.#ctor",
+            "name": "PersistenceAttribute",
+            "summary": "",
+            "remarks": ""
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "RaisesAttribute",
+      "node": {
+        "id": "A:ControlBatyr|T:ControlBatyr.RaisesAttribute`1",
+        "name": "RaisesAttribute&lt;TPublisher&gt;",
+        "summary": "Declares an event raised by an operation.",
+        "remarks": "",
+        "sourceFile": "../../src/ControlBatyr/RaisesAttribute.cs"
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.RaisesAttribute`1.#ctor",
+            "name": "RaisesAttribute",
+            "summary": "",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr/RaisesAttribute.cs"
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        },
+        {
+          "node": {
+            "id": "A:ControlBatyr|M:ControlBatyr.RaisesAttribute`1.#ctor(System.String)",
+            "name": "RaisesAttribute",
+            "summary": "",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr/RaisesAttribute.cs"
+          },
+          "parameters": [
+            {
+              "name": "eventName",
+              "type": {
+                "name": "string",
+                "arguments": [],
+                "suffix": ""
+              },
+              "description": ""
+            }
+          ],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        },
+        {
+          "node": {
+            "id": "A:ControlBatyr|P:ControlBatyr.RaisesAttribute`1.EventName",
+            "name": "EventName",
+            "summary": "",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr/RaisesAttribute.cs"
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "string",
+            "arguments": [],
+            "suffix": "?"
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    },
+    {
+      "name": "RequirementAttribute",
+      "node": {
+        "id": "A:ControlBatyr.Requirements|T:ControlBatyr.Requirements.RequirementAttribute`1",
+        "name": "RequirementAttribute&lt;TManager&gt;",
+        "summary": "Links a test to a documented member of TManager; the test summary or name supplies the requirement.",
+        "remarks": "",
+        "sourceFile": "../../src/ControlBatyr.Requirements/RequirementAttribute.cs"
+      },
+      "operations": [
+        {
+          "node": {
+            "id": "A:ControlBatyr.Requirements|M:ControlBatyr.Requirements.RequirementAttribute`1.#ctor(System.String)",
+            "name": "RequirementAttribute",
+            "summary": "Links a test to a documented member of TManager; the test summary or name supplies the requirement.",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr.Requirements/RequirementAttribute.cs"
+          },
+          "parameters": [
+            {
+              "name": "operation",
+              "type": {
+                "name": "string",
+                "arguments": [],
+                "suffix": ""
+              },
+              "description": ""
+            }
+          ],
+          "returnType": {
+            "name": "void",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        },
+        {
+          "node": {
+            "id": "A:ControlBatyr.Requirements|P:ControlBatyr.Requirements.RequirementAttribute`1.Operation",
+            "name": "Operation",
+            "summary": "",
+            "remarks": "",
+            "sourceFile": "../../src/ControlBatyr.Requirements/RequirementAttribute.cs"
+          },
+          "parameters": [],
+          "returnType": {
+            "name": "string",
+            "arguments": [],
+            "suffix": ""
+          },
+          "returns": "",
+          "requirements": [],
+          "raises": []
+        }
+      ],
+      "publishers": [],
+      "recordEvents": []
+    }
+  ],
+  "models": [],
+  "connections": []
+}

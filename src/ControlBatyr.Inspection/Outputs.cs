@@ -23,7 +23,7 @@ internal static class Outputs
 
     internal static bool IsKnownFile(string file) => Known.Any(output => output.Owns(file));
 
-    internal static Output[] Select(string names)
+    internal static Output[] Select(string names, bool library = false)
     {
         var requested = names.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -32,8 +32,13 @@ internal static class Outputs
         {
             throw new ArgumentException($"Unknown ControlBatyrOutputs name(s): {string.Join(", ", unknown)}. Known names: {string.Join(", ", Known.Select(output => output.Name))}.");
         }
+        if (library && requested.Remove("mermaid"))
+        {
+            Console.WriteLine("ControlBatyr: mermaid is ignored in the library profile.");
+        }
         return Known.Where(output => requested.Contains(output.Name)).Select(output =>
-            output.Name == "markdown" && requested.Contains("mermaid")
-                ? output with { Render = model => new MarkdownRenderer(model, diagrams: true).Render() } : output).ToArray();
+            output.Name == "markdown" && (library || requested.Contains("mermaid"))
+                ? output with { Render = model => new MarkdownRenderer(model, diagrams: requested.Contains("mermaid"), library: library).Render() }
+                : output).ToArray();
     }
 }

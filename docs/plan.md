@@ -76,7 +76,7 @@ Each step is a separate pull request.
 | No. | What we do | Done when |
 |---|---|---|
 | 1 | ~~The model.~~ Done. | — |
-| 2 | ~~ControlBatyr documents itself.~~ Postponed [P]: the library has no managers; marking a reader as a manager would be a lie. It needs a second reader (see "Profiles") and gives little value now. | — |
+| 2 | **Library profile.** Document a library's public surface using the same model as the business profile. [D] | ControlBatyr documents its public packages in `docs/api/`, CI checks them, and tests cover public members and their requirements |
 | 3 | ~~Class diagram (Mermaid) per domain from the model, with `classDiagram` and `%% @arch/1` directives.~~ Done. | Opt-in diagrams are in the sample documents using GitHub-supported syntax |
 | 4 | **Enrichment** ([design](enrichment.md)): a product declares sections it wants in the document; a producer command computes each; results are stored next to the element with an input hash and recomputed only when it changes. Replaces the former "extension points" step. | A sample product has a section produced by a sample command, shown in Markdown, recomputed only for changed elements |
 | 5 | **Publish to NuGet** and try on a real product. | Owner's word |
@@ -95,9 +95,8 @@ Each step is a separate pull request.
   belongs to; a person accepts the proposal.
 
 - **Profiles: other readers for the same model.** A profile is a reader that fills the model from another
-  kind of source. Candidates: a library (static entry points instead of managers) and a workflow engine (steps
-  and transitions stored as data, not code). Not before the business-core profile proves itself on a real
-  product. Parallels noticed between a workflow and a business core:
+  kind of source. The library profile reads the public surface of compiled assemblies. A workflow engine
+  remains an idea for a reader of steps and transitions stored as data. Parallels between a workflow and a business core:
 
   | Business core | Workflow | Note |
   |---|---|---|
