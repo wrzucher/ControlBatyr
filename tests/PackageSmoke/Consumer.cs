@@ -13,6 +13,7 @@ public static class SmokeScenario
     public static void Run()
     {
         TicketRequirements.Issued_ticket_keeps_its_identifier();
+        TicketRequirements.Catalog_description_identifies_the_event();
         using var provider = new ServiceCollection().AddLogging().AddSingleton<TicketPublisher>()
             .AddSingleton(new MarkdownPipelineBuilder().Build()).AddSingleton<TicketCatalog>()
             .AddScoped<TicketManager>().BuildServiceProvider();
@@ -49,6 +50,15 @@ public sealed record Ticket(int Id);
 
 public static class TicketRequirements
 {
+    [Requirement<TicketCatalog>(nameof(TicketCatalog.Description))]
+    public static void Catalog_description_identifies_the_event()
+    {
+        if (new TicketCatalog().Description != "**Fictional event**")
+        {
+            throw new InvalidOperationException("The catalog description must identify the event.");
+        }
+    }
+
     [Requirement<TicketManager>(nameof(TicketManager.Issue))]
     public static void Issued_ticket_keeps_its_identifier()
     {

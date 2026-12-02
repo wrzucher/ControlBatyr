@@ -174,6 +174,25 @@ Write-Output 'PASS: check mode accepts current documents and rejects stale docum
 Invoke-Dotnet restore $project --configfile (Join-Path $consumer 'NuGet.Config') --packages $cache "-p:ControlBatyrPackageVersion=$version" "-p:UseRules=true"
 Invoke-Dotnet build $project --no-restore "-p:ControlBatyrPackageVersion=$version" "-p:UseRules=true"
 Write-Output 'PASS: internal manager operations are documented with an ASP.NET Core framework dependency, with and without Rules.'
+$libraryDirectory = Join-Path $consumer 'docs/api'
+$libraryArgs = @('build', $project, '--no-restore', "-p:ControlBatyrPackageVersion=$version", '-p:UseRules=true',
+    '-p:ControlBatyrProfile=library', '-p:ControlBatyrOutputs=markdown%3Bmodel%3Bmermaid')
+$library = & dotnet @libraryArgs 2>&1
+$libraryOutput = $library -join [Environment]::NewLine
+if ($LASTEXITCODE -ne 0 -or $libraryOutput -notmatch 'mermaid is ignored in the library profile' -or
+    $libraryOutput -notmatch 'Rules are ignored in the library profile') {
+    $library | Write-Output
+    throw 'The packaged library profile must report and ignore Mermaid and Rules.'
+}
+$libraryModel = Get-Content (Join-Path $libraryDirectory 'business-api.json') -Raw | ConvertFrom-Json
+$description = $libraryModel.Domains[0].Operations | Where-Object { $_.Node.Name -eq 'Description' }
+if ($libraryModel.Domains.Count -ne 1 -or $libraryModel.Domains[0].Name -ne 'TicketCatalog' -or
+    $description.Requirements[0].Node.Name -ne 'Catalog_description_identifies_the_event' -or
+    (Get-Content (Join-Path $libraryDirectory 'ticketcatalog.md') -Raw).Contains('## Diagram')) {
+    throw 'The packaged library profile must document the direct project reference and link the generating project requirement.'
+}
+Invoke-Dotnet @libraryArgs '-p:ControlBatyrCheckDocuments=true'
+Write-Output 'PASS: the packaged library profile documents the project reference, links its requirement and checks the documents.'
 Invoke-Dotnet restore $project --configfile (Join-Path $consumer 'NuGet.Config') --packages $cache "-p:ControlBatyrPackageVersion=$version"
 
 $consumerSource = Join-Path $consumer 'Consumer.cs'

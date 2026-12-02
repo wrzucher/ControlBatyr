@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using static ControlBatyr.Inspection.ApiMetadata;
 
 namespace ControlBatyr.Inspection;
 
@@ -9,8 +9,7 @@ internal sealed class AssemblyReader
 {
     private const BindingFlags PublicMembers = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
     private readonly HashSet<Type> models = [];
-    private readonly XmlComments comments = new();
-    private readonly string? documentDirectory;
+    private readonly ApiMetadata api;
     private readonly Domain[] domains;
     private readonly Connection[] connections;
     private readonly HashSet<Type> suppliedPublishers;
@@ -23,7 +22,7 @@ internal sealed class AssemblyReader
 
     internal AssemblyReader(Assembly[] assemblies, string? documentDirectory)
     {
-        this.documentDirectory = documentDirectory;
+        api = new(documentDirectory, models);
         var types = assemblies.Distinct().OrderBy(assembly => assembly.FullName, StringComparer.Ordinal)
             .SelectMany(assembly => assembly.GetTypes().OrderBy(type => type.MetadataToken))
             .Where(type => !Excluded(type)).ToArray();
@@ -70,57 +69,19 @@ internal sealed class AssemblyReader
     {
         var domainNodes = domains.Select(DomainModel).ToImmutableArray();
         var modelNodes = models.OrderBy(type => type.Assembly.FullName, StringComparer.Ordinal)
-            .ThenBy(type => type.MetadataToken).Select(Model).ToImmutableArray();
+            .ThenBy(type => type.MetadataToken).Select(type => api.Model(type, Operations)).ToImmutableArray();
         var connectionNodes = connections.Select(connection => new BusinessConnection(
-            Node(connection.Method),
+            api.Node(connection.Method),
             Id(connection.Event), Id(connection.Manager))).ToImmutableArray();
         return new(domainNodes, modelNodes, connectionNodes);
     }
 
     private BusinessDomain DomainModel(Domain domain)
     {
-        var publishers = domain.Publishers.Select(publisher => new BusinessPublisher(Node(publisher),
-            [.. EventsOf(publisher).Select(item => new BusinessEvent(Node(item), Payloads(item)))]));
-        return new(domain.Name, Node(domain.Manager), Operations(domain.Manager), [.. publishers],
-            [.. domain.RecordEvents.Select(type => new BusinessEvent(Node(type), [Reference(type)]))]);
-    }
-
-    private BusinessNode Node(MemberInfo member)
-    {
-        var source = documentDirectory is null ? null : SourceFiles.Find(member);
-        return new(Id(member), member is Type item ? DisplayName(item) : member.Name,
-            comments.Summary(member), comments.Tag(member, "remarks"), source is null ? null
-                : Path.GetRelativePath(Path.GetFullPath(documentDirectory!), source).Replace('\\', '/'));
-    }
-
-    private static string Id(MemberInfo member)
-    {
-        return "A:" + member.Module.Assembly.GetName().Name + "|" + XmlComments.Id(member);
-    }
-
-    private BusinessModel Model(Type type)
-    {
-        var node = Node(type);
-        if (type.IsEnum)
-        {
-            var values = type.GetFields(BindingFlags.Public | BindingFlags.Static)
-                .OrderBy(field => Convert.ToDecimal(field.GetRawConstantValue(), CultureInfo.InvariantCulture))
-                .ThenBy(field => field.MetadataToken).Select(field => new BusinessEnumValue(Node(field),
-                    Convert.ToString(field.GetRawConstantValue(), CultureInfo.InvariantCulture)!)).ToImmutableArray();
-            return new(node, true, [], [], values);
-        }
-        var properties = DataOf(type).Select(member =>
-        {
-            var info = member is PropertyInfo property ? NullableMetadata.Create(property) : NullableMetadata.Create((FieldInfo)member);
-            return new BusinessProperty(Node(member), Reference(info.Type, info, TupleNames(member)), Computed(member));
-        }).ToImmutableArray();
-        return new(node, false, properties, Operations(type), [])
-        {
-            IsRecord = type.GetMethod("<Clone>$", BindingFlags.Public | BindingFlags.Instance) is not null
-                || type.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance).SingleOrDefault(method => method.Name == "PrintMembers"
-                    && method.GetParameters() is [var parameter] && parameter.ParameterType.IsType("System.Text.StringBuilder"))
-                    ?.HasAttribute<CompilerGeneratedAttribute>() == true
-        };
+        var publishers = domain.Publishers.Select(publisher => new BusinessPublisher(api.Node(publisher),
+            [.. EventsOf(publisher).Select(item => new BusinessEvent(api.Node(item), Payloads(item)))]));
+        return new(domain.Name, api.Node(domain.Manager), Operations(domain.Manager), [.. publishers],
+            [.. domain.RecordEvents.Select(type => new BusinessEvent(api.Node(type), [api.Reference(type)]))]);
     }
 
     private ImmutableArray<BusinessOperation> Operations(Type type)
@@ -132,7 +93,7 @@ internal sealed class AssemblyReader
     {
         var result = ReturnType(method.ReturnType);
         var info = NullableMetadata.Create(method.ReturnParameter);
-        var node = Node(method);
+        var node = api.Node(method);
         var name = method.Name;
         if (result != method.ReturnType)
         {
@@ -147,11 +108,11 @@ internal sealed class AssemblyReader
             name += "&lt;" + string.Join(", ", method.GetGenericArguments().Select(argument => argument.Name)) + "&gt;";
         }
         var parameters = ParametersOf(method).Select(parameter => new BusinessParameter(parameter.Name!,
-            Reference(parameter.ParameterType, NullableMetadata.Create(parameter), TupleNames(parameter)), comments.Tag(method, "param", parameter.Name)));
+            api.Reference(parameter.ParameterType, NullableMetadata.Create(parameter), TupleNames(parameter)), api.Tag(method, "param", parameter.Name)));
         var tests = requirements.Where(item => owner.HasAttribute<ManagerAttribute>() && item.Manager == owner && item.Operation == method.Name)
-            .Select(item => new BusinessRequirement(Node(item.Test)));
-        return new(node with { Name = name }, [.. parameters], Reference(result, info, TupleNames(method.ReturnParameter)),
-            comments.Tag(method, "returns"), [.. tests], RaisedEvents(method));
+            .Select(item => new BusinessRequirement(api.Node(item.Test)));
+        return new(node with { Name = name }, [.. parameters], api.Reference(result, info, TupleNames(method.ReturnParameter)),
+            api.Tag(method, "returns"), [.. tests], RaisedEvents(method));
     }
 
     private ImmutableArray<string> RaisedEvents(MethodInfo method)
@@ -217,72 +178,14 @@ internal sealed class AssemblyReader
             var info = declaredType.IsGenericParameter
                 ? handlerInfo.GenericTypeArguments.ElementAtOrDefault(declaredType.GenericParameterPosition)
                 : NullableMetadata.Create(parameter);
-            return Reference(parameter.ParameterType, info);
+            return api.Reference(parameter.ParameterType, info);
         })];
-    }
-
-    private static Queue<string?>? TupleNames(ICustomAttributeProvider provider)
-    {
-        var attributes = provider switch
-        {
-            MemberInfo member => member.CustomAttributes,
-            ParameterInfo parameter => parameter.CustomAttributes,
-            _ => []
-        };
-        var attribute = attributes.SingleOrDefault(item => item.AttributeType.IsType("System.Runtime.CompilerServices.TupleElementNamesAttribute"));
-        return attribute is null ? null : new(((IEnumerable<CustomAttributeTypedArgument>)attribute.ConstructorArguments[0].Value!)
-            .Select(item => (string?)item.Value));
-    }
-
-    private TypeReference Reference(Type type, NullableMetadata? info = null, Queue<string?>? tupleNames = null)
-    {
-        if (type.IsByRef || type.IsPointer)
-        {
-            return Reference(type.GetElementType()!, info?.ElementType, tupleNames);
-        }
-        if (type.IsArray)
-        {
-            return new("", null, [Reference(type.GetElementType()!, info?.ElementType, tupleNames)],
-                "[" + new string(',', type.GetArrayRank() - 1) + "]" + NullableSuffix(type, info));
-        }
-        if (MetadataTypes.NullableUnderlyingType(type) is { } underlying)
-        {
-            return new("", null, [Reference(underlying, info, tupleNames)], "?");
-        }
-        var definition = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
-        if (type.IsGenericType && definition.FullName!.StartsWith("System.ValueTuple`", StringComparison.Ordinal))
-        {
-            var types = type.GetGenericArguments();
-            var count = TupleElementCount(type);
-            var names = Enumerable.Range(0, count).Select(_ => tupleNames?.Count > 0 ? tupleNames.Dequeue() : null).ToArray();
-            var elements = types.Select((argument, index) => Reference(argument,
-                info?.GenericTypeArguments.ElementAtOrDefault(index), tupleNames)).ToArray();
-            // The eighth CLR argument holds the remaining elements of a long tuple.
-            var flattened = types.Length == 8 ? elements.Take(7).Concat(elements[7].Arguments) : elements.AsEnumerable();
-            return new("(", null, [.. flattened.Select((element, index) => names[index] is { } name
-                ? new TypeReference("", null, [element], " " + name) : element)], "");
-        }
-        return new(type.IsType("System.Void") ? "void" : DisplayName(type), models.Contains(definition) ? Id(definition) : null,
-            type.IsGenericType ? [.. type.GetGenericArguments().Select((argument, index) =>
-                Reference(argument, info?.GenericTypeArguments.ElementAtOrDefault(index), tupleNames))] : [], NullableSuffix(type, info));
-    }
-
-    private static int TupleElementCount(Type type)
-    {
-        var arguments = type.GetGenericArguments();
-        return arguments.Length == 8 ? 7 + TupleElementCount(arguments[7]) : arguments.Length;
     }
 
     private static bool Excluded(Type type)
     {
         return type.HasAttribute<PersistenceAttribute>();
     }
-    private static bool Framework(Type type)
-    {
-        return type.Assembly.GetType("System.Object") is not null
-        || type.Assembly.GetName().Name?.StartsWith("System.", StringComparison.Ordinal) == true;
-    }
-
     private void Discover(Type type)
     {
         if (type.HasElementType)
@@ -330,25 +233,6 @@ internal sealed class AssemblyReader
         }
     }
 
-    private static IEnumerable<MemberInfo> DataOf(Type type)
-    {
-        return type.GetProperties(PublicMembers)
-            .Where(property => property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0)
-            .Cast<MemberInfo>().Concat(type.GetFields(PublicMembers)).OrderBy(member => member.MetadataToken);
-    }
-
-    private static Type MemberType(MemberInfo member)
-    {
-        return member is PropertyInfo property
-            ? property.PropertyType : ((FieldInfo)member).FieldType;
-    }
-
-    private static bool Computed(MemberInfo member)
-    {
-        return member is PropertyInfo property
-            && property.SetMethod is null && !property.GetMethod!.HasAttribute<CompilerGeneratedAttribute>();
-    }
-
     internal static IEnumerable<MethodInfo> MethodsOf(Type type)
     {
         var equalityTypes = type.GetInterfaces()
@@ -392,20 +276,4 @@ internal sealed class AssemblyReader
                 ? type.GetGenericArguments()[0] : type;
     }
 
-    private static string DisplayName(Type type)
-    {
-        return type.IsType("System.String") ? "string"
-            : type.IsType("System.Boolean") ? "bool" : type.IsType("System.Decimal") ? "decimal"
-            : type.IsType("System.Int32") ? "int" : type.IsType("System.Int64") ? "long"
-            : type.IsType("System.Int16") ? "short" : type.IsType("System.Byte") ? "byte"
-            : type.IsType("System.UInt32") ? "uint" : type.IsType("System.UInt64") ? "ulong"
-            : type.IsType("System.UInt16") ? "ushort" : type.IsType("System.SByte") ? "sbyte"
-            : type.IsType("System.Single") ? "float" : type.IsType("System.Double") ? "double"
-            : type.IsType("System.Char") ? "char" : type.IsType("System.Object") ? "object" : type.Name.Split('`')[0];
-    }
-
-    private static string NullableSuffix(Type type, NullableMetadata? info)
-    {
-        return !type.IsValueType && info?.ReadState == NullabilityState.Nullable ? "?" : "";
-    }
 }

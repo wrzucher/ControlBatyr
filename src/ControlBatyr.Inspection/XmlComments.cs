@@ -58,19 +58,21 @@ internal sealed class XmlComments
         {
             return "T:" + TypeId(type);
         }
-        var prefix = member is MethodInfo ? "M:" : member is PropertyInfo ? "P:" : member is FieldInfo ? "F:" : "E:";
-        var name = prefix + TypeId(member.DeclaringType!) + "." + member.Name;
-        if (member is MethodInfo method)
+        var prefix = member is MethodBase ? "M:" : member is PropertyInfo ? "P:" : member is FieldInfo ? "F:" : "E:";
+        var name = prefix + TypeId(member.DeclaringType!) + "." + (member is ConstructorInfo ? "#ctor" : member.Name);
+        if (member is MethodInfo { IsGenericMethod: true } method)
         {
-            if (method.IsGenericMethod)
-            {
-                name += "``" + method.GetGenericArguments().Length;
-            }
-            var parameters = method.GetParameters();
-            if (parameters.Length > 0)
-            {
-                name += "(" + string.Join(",", parameters.Select(parameter => TypeId(parameter.ParameterType))) + ")";
-            }
+            name += "``" + method.GetGenericArguments().Length;
+        }
+        var parameters = member is MethodBase callable ? callable.GetParameters()
+            : member is PropertyInfo property ? property.GetIndexParameters() : [];
+        if (parameters.Length > 0)
+        {
+            name += "(" + string.Join(",", parameters.Select(parameter => TypeId(parameter.ParameterType))) + ")";
+        }
+        if (member is MethodInfo conversion && conversion.Name is "op_Implicit" or "op_Explicit" or "op_CheckedExplicit")
+        {
+            name += "~" + TypeId(conversion.ReturnType);
         }
         return name;
     }

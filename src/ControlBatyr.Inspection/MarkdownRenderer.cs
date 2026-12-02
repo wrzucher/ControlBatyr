@@ -3,15 +3,16 @@ using System.Text;
 
 namespace ControlBatyr.Inspection;
 
-internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = false)
+internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = false, bool library = false)
 {
     private readonly StringBuilder output = new();
-    private readonly Dictionary<string, DocumentLocation> locations = Locations(model);
+    private readonly Dictionary<string, DocumentLocation> locations = Locations(model, library);
+    private readonly string title = library ? "Library API" : "Business API";
     private string currentFile = "index.md";
 
     internal sealed record DocumentLocation(string Id, string File, string Anchor);
 
-    internal static Dictionary<string, DocumentLocation> Locations(BusinessApiModel model)
+    internal static Dictionary<string, DocumentLocation> Locations(BusinessApiModel model, bool library = false)
     {
         var result = new Dictionary<string, DocumentLocation>();
         var models = model.Models.ToDictionary(item => item.Node.Id);
@@ -19,8 +20,14 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         var files = new HashSet<string>(StringComparer.Ordinal) { "index.md", "shared.md" };
         foreach (var domain in model.Domains)
         {
-            var overview = OverviewFile(domain);
-            var file = domain.Name.ToLowerInvariant() + ".reference.md";
+            var stem = domain.Name.ToLowerInvariant();
+            if (library && (stem is "index" or "shared" || model.Domains.Count(item =>
+                item.Name.Equals(domain.Name, StringComparison.OrdinalIgnoreCase)) > 1))
+            {
+                stem += "-" + IdHash(domain.Node.Id);
+            }
+            var overview = stem + ".md";
+            var file = stem + ".reference.md";
             if (!files.Add(overview) || !files.Add(file))
             {
                 throw new InvalidOperationException($"Domain document path is not unique: {file}.");
@@ -89,8 +96,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
                 var anchor = MemberAnchor(operation.Node.Id);
                 if (operations.Count(item => MemberAnchor(item.Node.Id) == anchor) > 1)
                 {
-                    var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(operation.Node.Id));
-                    anchor += "-" + Convert.ToHexStringLower(hash)[..8];
+                    anchor += "-" + IdHash(operation.Node.Id);
                 }
                 Add(operation.Node, file, anchor);
                 foreach (var requirement in operation.Requirements)
@@ -136,23 +142,30 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         return "type-" + id[(id.IndexOf('|') + 3)..].Replace('.', '-').Replace('+', '-').Replace('`', '-').ToLowerInvariant();
     }
 
+    private static string IdHash(string id) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(id)))[..8];
+
     private static string MemberAnchor(string id)
     {
-        var signature = id.Split('(')[0];
+        var signature = id.Split('(', '~')[0];
         var separator = signature.LastIndexOf('.');
-        return TypeAnchor(signature[..separator]) + "-" + signature[(separator + 1)..].Split('`')[0].ToLowerInvariant();
+        return TypeAnchor(signature[..separator]) + "-" + signature[(separator + 1)..].Split('`')[0].TrimStart('#').ToLowerInvariant();
     }
 
     internal IReadOnlyList<(string RelativePath, string Markdown)> Render()
     {
         var documents = new List<(string RelativePath, string Markdown)>();
-        Start("index.md", "Business API");
+        Start("index.md", title);
         Text("## Domains");
         foreach (var domain in model.Domains)
         {
             Summary($"[{domain.Name}]({OverviewFile(domain)})", domain.Node.Summary);
         }
-        if (model.Models.Any(item => File(item.Node) == "shared.md"))
+        if (library)
+        {
+            Overview("Models", model.Models.Where(item => File(item.Node) == "shared.md").Select(item => item.Node));
+        }
+        else if (model.Models.Any(item => File(item.Node) == "shared.md"))
         {
             Text("[Shared models](shared.md)");
         }
@@ -164,7 +177,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
                 || domain.Publishers.Any(publisher => publisher.Events.Any(item => item.Node.Id == connection.EventId))).ToArray();
             Start(OverviewFile(domain), domain.Name);
             Text(domain.Node.Summary);
-            Text($"[Business API](index.md) · [Reference]({File(domain.Node)})");
+            Text($"[{title}](index.md) · [Reference]({File(domain.Node)})");
             Overview("Operations", domain.Operations.Select(operation => operation.Node));
             Overview("Events", Events(domain).Select(item => item.Node));
             Overview("Connections", connections.Select(connection => connection.Node with { Name = ActionName(connection.Node) }));
@@ -178,7 +191,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
             documents.Add(Finish());
 
             Start(File(domain.Node), domain.Name + " reference");
-            Text($"[Business API](index.md) · [Overview]({OverviewFile(domain)})");
+            Text($"[{title}](index.md) · [Overview]({OverviewFile(domain)})");
             Text("## Operations");
             Heading(domain.Node);
             Methods(domain.Operations);
@@ -205,7 +218,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         if (model.Models.Any(item => File(item.Node) == "shared.md"))
         {
             Start("shared.md", "Shared models");
-            Text("[Business API](index.md)");
+            Text($"[{title}](index.md)");
             Models("shared.md");
             documents.Add(Finish());
         }
@@ -239,7 +252,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         }
     }
 
-    private static string OverviewFile(BusinessDomain domain) => domain.Name.ToLowerInvariant() + ".md";
+    private string OverviewFile(BusinessDomain domain) => File(domain.Node)[..^".reference.md".Length] + ".md";
 
     private void Overview(string title, IEnumerable<BusinessNode> nodes)
     {
@@ -408,6 +421,10 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         foreach (var method in methods)
         {
             MemberHeading(method.Node);
+            if (library)
+            {
+                Text(SourceLink(method.Node));
+            }
             if (method.Parameters.Length > 0)
             {
                 Text("**Parameters**");
