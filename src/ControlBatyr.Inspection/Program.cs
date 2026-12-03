@@ -37,7 +37,8 @@ try
     BusinessApiModel model;
     if (library)
     {
-        model = new LibraryApiReader(directory, context.LoadFromAssemblyPath(Path.GetFullPath(args[7]))).Read(cores);
+        var requirementTypes = context.LoadFromAssemblyPath(Path.GetFullPath(args[7])).GetTypes();
+        model = new LibraryApiReader(directory, requirementTypes).Read(cores);
     }
     else
     {

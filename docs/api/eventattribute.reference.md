@@ -1,4 +1,4 @@
-# EventAttribute reference
+# EventAttribute&lt;TManager&gt; reference
 
 [Library API](index.md) · [Overview](eventattribute.md)
 

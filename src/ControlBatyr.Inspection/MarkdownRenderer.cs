@@ -20,9 +20,9 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         var files = new HashSet<string>(StringComparer.Ordinal) { "index.md", "shared.md" };
         foreach (var domain in model.Domains)
         {
-            var stem = domain.Name.ToLowerInvariant();
+            var stem = (domain.FileStem ?? domain.Name).ToLowerInvariant();
             if (library && (stem is "index" or "shared" || model.Domains.Count(item =>
-                item.Name.Equals(domain.Name, StringComparison.OrdinalIgnoreCase)) > 1))
+                (item.FileStem ?? item.Name).Equals(stem, StringComparison.OrdinalIgnoreCase)) > 1))
             {
                 stem += "-" + IdHash(domain.Node.Id);
             }
@@ -192,7 +192,10 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
 
             Start(File(domain.Node), domain.Name + " reference");
             Text($"[{title}](index.md) · [Overview]({OverviewFile(domain)})");
-            Text("## Operations");
+            if (!library || domain.Operations.Length > 0)
+            {
+                Text("## Operations");
+            }
             Heading(domain.Node);
             Methods(domain.Operations);
             if (domain.Publishers.Length > 0 || domain.RecordEvents.Length > 0)
@@ -369,9 +372,13 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         Line(described ? "| --- | --- |" : "| --- |");
         foreach (var value in values)
         {
-            Line($"| {value.Node.Name} = {value.Value} |" + (described ? $" {value.Node.Summary} |" : ""));
+            Line($"| {value.Node.Name} = {value.Value} |" + (described ? $" {TableCell(value.Node.Summary)} |" : ""));
         }
         Line();
+        foreach (var value in values)
+        {
+            Requirements(value.Requirements, $"Requirements for `{value.Node.Name}`");
+        }
     }
 
     private void Properties(string title, BusinessProperty[] properties)
@@ -385,9 +392,13 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
         TableHeader(described);
         foreach (var property in properties)
         {
-            Line($"| {property.Node.Name} | {TypeName(property.Type)} |" + (described ? $" {property.Node.Summary} |" : ""));
+            Line($"| {property.Node.Name} | {TypeName(property.Type)} |" + (described ? $" {TableCell(property.Node.Summary)} |" : ""));
         }
         Line();
+        foreach (var property in properties)
+        {
+            Requirements(property.Requirements, $"Requirements for `{property.Node.Name}`");
+        }
     }
 
     private void Heading(BusinessNode node)
@@ -432,7 +443,7 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
                 TableHeader(described);
                 foreach (var parameter in method.Parameters)
                 {
-                    Line($"| {parameter.Name} | {TypeName(parameter.Type)} |" + (described ? $" {parameter.Description} |" : ""));
+                    Line($"| {parameter.Name} | {TypeName(parameter.Type)} |" + (described ? $" {TableCell(parameter.Description)} |" : ""));
                 }
                 Line();
             }
@@ -448,20 +459,28 @@ internal sealed class MarkdownRenderer(BusinessApiModel model, bool diagrams = f
                     .ToDictionary(item => item.Node.Id, item => item.Node.Name);
                 Text($"**Raises:** {string.Join(", ", method.Raises.Select(id => Link(events[id], id)))}");
             }
-            if (method.Requirements.Length > 0)
-            {
-                Text("**Requirements**");
-                foreach (var requirement in method.Requirements)
-                {
-                    var node = requirement.Node;
-                    var text = node.Summary.Length > 0 ? node.Summary : node.Name.Replace('_', ' ');
-                    var source = SourceLink(node);
-                    Line($"- {text}" + (source.Length == 0 ? "" : $" — {source}"));
-                }
-                Line();
-            }
+            Requirements(method.Requirements);
         }
     }
+
+    private void Requirements(ImmutableArray<BusinessRequirement> requirements, string title = "Requirements")
+    {
+        if (requirements.IsDefaultOrEmpty)
+        {
+            return;
+        }
+        Text($"**{title}**");
+        foreach (var requirement in requirements)
+        {
+            var node = requirement.Node;
+            var text = node.Summary.Length > 0 ? node.Summary : node.Name.Replace('_', ' ');
+            var source = SourceLink(node);
+            Line($"- {text}" + (source.Length == 0 ? "" : $" — {source}"));
+        }
+        Line();
+    }
+
+    private static string TableCell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
 
     private void TableHeader(bool described)
     {

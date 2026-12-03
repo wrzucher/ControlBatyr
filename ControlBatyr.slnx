@@ -13,6 +13,7 @@
     <Project Path="src/ControlBatyr.Inspection/ControlBatyr.Inspection.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ControlBatyr.ApiDocs/ControlBatyr.ApiDocs.csproj" />
     <Project Path="tests/ControlBatyr.Tests/ControlBatyr.Tests.csproj" />
   </Folder>
 </Solution>

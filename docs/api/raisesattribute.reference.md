@@ -1,4 +1,4 @@
-# RaisesAttribute reference
+# RaisesAttribute&lt;TPublisher&gt; reference
 
 [Library API](index.md) · [Overview](raisesattribute.md)
 

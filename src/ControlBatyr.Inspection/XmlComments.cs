@@ -36,9 +36,14 @@ internal sealed class XmlComments
         var element = Document(member.Module.Assembly).GetValueOrDefault(Id(member))?.Elements(tag)
             .FirstOrDefault(item => name is null || (string?)item.Attribute("name") == name);
         var text = element is null ? "" : Regex.Replace(Content(element), @"\s+", " ").Trim();
-        return text.Replace("&", "&amp;", StringComparison.Ordinal)
-            .Replace("<", "&lt;", StringComparison.Ordinal).Replace(">", "&gt;", StringComparison.Ordinal)
-            .Replace("|", "&#124;", StringComparison.Ordinal);
+        return Regex.Replace(text, @"\\[\\`]|(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|`+|[&<>|]", match => match.Value switch
+        {
+            "&" => "&amp;",
+            "<" => "&lt;",
+            ">" => "&gt;",
+            "|" => "&#124;",
+            _ => match.Value
+        });
     }
 
     private static string Content(XElement element) => string.Concat(element.Nodes().Select(node => node switch

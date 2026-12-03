@@ -1,4 +1,4 @@
-# RequirementAttribute reference
+# RequirementAttribute&lt;TManager&gt; reference
 
 [Library API](index.md) · [Overview](requirementattribute.md)
 
