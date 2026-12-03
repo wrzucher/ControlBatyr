@@ -69,7 +69,7 @@ public sealed class LibraryApiTests
         var record = model.Models.Single(item => item.Node.Name == nameof(ScopeReading));
         Assert.True(record.IsRecord);
         Assert.Equal(record.Node.Id, operation.ReturnType.ModelId);
-        Assert.Contains(model.Models, item => item.Node.Name == nameof(ScopeSize));
+        Assert.Contains(model.Models, item => item.Node.Name == "ScopeSize&lt;T&gt;");
         Assert.Contains(model.Models, item => item.Node.Name == nameof(ScopeUnit) && item.IsEnum);
         Assert.DoesNotContain(model.Models, item => item.Node.Name == nameof(InternalSize));
 
@@ -78,6 +78,70 @@ public sealed class LibraryApiTests
             pages.Single(page => page.RelativePath == "scopefactory.md").Markdown);
         Assert.Contains("[ScopeUnit](shared.md#type-controlbatyr-tests-scopeunit)",
             pages.Single(page => page.RelativePath == "index.md").Markdown);
+    }
+
+    [Fact]
+    public void Code_spans_keep_literal_characters_and_table_pipes_stay_in_the_cell()
+    {
+        var reference = new MarkdownRenderer(Read(), library: true).Render()
+            .Single(page => page.RelativePath == "scope.reference.md").Markdown;
+
+        Assert.Contains("Outside &lt;tag&gt; &amp; inside `Get<T>(a & b | c)` and `` `Get<T>()` ``.", reference);
+        Assert.Contains("| name | string | A name like `a\\|b<T> & c`. |", reference);
+    }
+
+    [Fact]
+    public void Generic_domain_names_distinguish_types_with_the_same_name()
+    {
+        var pages = new MarkdownRenderer(Read(), library: true).Render();
+        var index = pages.Single(page => page.RelativePath == "index.md").Markdown;
+
+        Assert.Contains("- [IScope](iscope-", index);
+        Assert.Contains("- [IScope&lt;T&gt;](iscope-", index);
+        Assert.Contains(pages, page => page.Markdown.StartsWith("# IScope&lt;T&gt; reference\n", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Marker_types_have_pages_and_summaries()
+    {
+        var pages = new MarkdownRenderer(Read(), library: true).Render();
+        var index = pages.Single(page => page.RelativePath == "index.md").Markdown;
+
+        Assert.Contains("- [IScopeMarker](iscopemarker.md) — Marks a scope.", index);
+        Assert.Contains("- [ScopeMarker](scopemarker.md) — Groups scope markers.", index);
+        Assert.Contains("Marks a scope.", pages.Single(page => page.RelativePath == "iscopemarker.reference.md").Markdown);
+    }
+
+    /// <summary>A scope size exposes its supplied value.</summary>
+    [Fact]
+    [Requirement<ScopeSize<int>>(nameof(ScopeSize<int>.Value))]
+    public void Model_property_requirements_appear_with_the_data()
+    {
+        Assert.Equal(3, new ScopeSize<int>(3).Value);
+
+        var model = Read();
+        var markdown = new MarkdownRenderer(model, library: true).Render()
+            .Single(page => page.RelativePath == "scopefactory.reference.md").Markdown;
+        Assert.Contains("**Requirements for `Value`**\n\n- A scope size exposes its supplied value. — [Source]", markdown);
+        var json = Assert.Single(Assert.Single(Outputs.Select("model", library: true)).Render(model)).Content;
+        Assert.Contains(".Model_property_requirements_appear_with_the_data", json);
+    }
+
+    [Fact]
+    public void A_missing_target_fails_even_if_the_same_test_has_a_documented_target()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Read(typeof(BrokenRequirement)));
+
+        Assert.Contains("BrokenRequirement.Example", error.Message);
+        Assert.Contains("ControlBatyr.Tests.Scope.Missing", error.Message);
+        Assert.DoesNotContain("ControlBatyr.Tests.Scope.Name", error.Message);
+    }
+
+    private sealed class BrokenRequirement
+    {
+        [Requirement<Scope>(nameof(Scope.Name))]
+        [Requirement<Scope>("Missing")]
+        public void Example() { }
     }
 
     /// <summary>D8. A fact declared per case is computed once and reused by every turn of the case.</summary>
@@ -91,13 +155,14 @@ public sealed class LibraryApiTests
         Assert.Equal(1, scope.Reads);
     }
 
-    private static BusinessApiModel Read()
+    private static BusinessApiModel Read(Type? requirementType = null)
     {
         var paths = Directory.GetFiles(AppContext.BaseDirectory, "*.dll")
             .Concat(Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll"));
         using var context = new MetadataLoadContext(new PathAssemblyResolver(paths), "System.Runtime");
         var assembly = context.LoadFromAssemblyPath(typeof(Scope).Assembly.Location);
-        return new LibraryApiReader(AppContext.BaseDirectory, assembly).Read([assembly]);
+        var requirements = assembly.GetType((requirementType ?? typeof(LibraryApiTests)).FullName!, throwOnError: true)!;
+        return new LibraryApiReader(AppContext.BaseDirectory, [requirements]).Read([assembly]);
     }
 }
 
@@ -106,6 +171,7 @@ public sealed class Scope : IScope
     private string? fact;
 
     /// <summary>Creates a named scope.</summary>
+    /// <param name="name">A name like `a|b&lt;T&gt; &amp; c`.</param>
     public Scope(string name) => Name = name;
 
     public Task<T?> GetAsync<T>(CancellationToken ct = default)
@@ -116,6 +182,7 @@ public sealed class Scope : IScope
 
     public Task<string> GetAsync(string key) => Task.FromResult(key);
 
+    /// <summary>Outside &lt;tag&gt; &amp; inside `Get&lt;T&gt;(a &amp; b | c)` and `` `Get&lt;T&gt;()` ``.</summary>
     public string Name { get; }
 
     public char this[int index] => Name[index];
@@ -134,14 +201,25 @@ public interface IScope
     string Name { get; }
 }
 
-public static class ScopeFactory
+public interface IScope<T>
 {
-    public static ScopeReading Read() => new(new ScopeSize(1));
+    T Value { get; }
 }
 
-public sealed record ScopeReading(ScopeSize Size);
+/// <summary>Marks a scope.</summary>
+public interface IScopeMarker;
 
-public readonly record struct ScopeSize(int Value);
+/// <summary>Groups scope markers.</summary>
+public static class ScopeMarker;
+
+public static class ScopeFactory
+{
+    public static ScopeReading Read() => new(new ScopeSize<int>(1));
+}
+
+public sealed record ScopeReading(ScopeSize<int> Size);
+
+public readonly record struct ScopeSize<T>(T Value);
 
 public enum ScopeUnit { Item }
 

@@ -1,4 +1,4 @@
-# OnAttribute
+# OnAttribute&lt;TPublisher&gt;
 
 Connects a publisher event to a static action taking a manager and the event payload.
 

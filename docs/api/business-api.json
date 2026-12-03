@@ -58,7 +58,7 @@
       "recordEvents": []
     },
     {
-      "name": "EventAttribute",
+      "name": "EventAttribute&lt;TManager&gt;",
       "node": {
         "id": "A:ControlBatyr|T:ControlBatyr.EventAttribute`1",
         "name": "EventAttribute&lt;TManager&gt;",
@@ -88,7 +88,7 @@
       "recordEvents": []
     },
     {
-      "name": "EventPublisherAttribute",
+      "name": "EventPublisherAttribute&lt;TManager&gt;",
       "node": {
         "id": "A:ControlBatyr|T:ControlBatyr.EventPublisherAttribute`1",
         "name": "EventPublisherAttribute&lt;TManager&gt;",
@@ -178,7 +178,7 @@
       "recordEvents": []
     },
     {
-      "name": "OnAttribute",
+      "name": "OnAttribute&lt;TPublisher&gt;",
       "node": {
         "id": "A:ControlBatyr|T:ControlBatyr.OnAttribute`1",
         "name": "OnAttribute&lt;TPublisher&gt;",
@@ -268,7 +268,7 @@
       "recordEvents": []
     },
     {
-      "name": "RaisesAttribute",
+      "name": "RaisesAttribute&lt;TPublisher&gt;",
       "node": {
         "id": "A:ControlBatyr|T:ControlBatyr.RaisesAttribute`1",
         "name": "RaisesAttribute&lt;TPublisher&gt;",
@@ -346,7 +346,7 @@
       "recordEvents": []
     },
     {
-      "name": "RequirementAttribute",
+      "name": "RequirementAttribute&lt;TManager&gt;",
       "node": {
         "id": "A:ControlBatyr.Requirements|T:ControlBatyr.Requirements.RequirementAttribute`1",
         "name": "RequirementAttribute&lt;TManager&gt;",

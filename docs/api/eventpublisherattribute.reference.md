@@ -1,4 +1,4 @@
-# EventPublisherAttribute reference
+# EventPublisherAttribute&lt;TManager&gt; reference
 
 [Library API](index.md) · [Overview](eventpublisherattribute.md)
 

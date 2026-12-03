@@ -1,4 +1,4 @@
-# RaisesAttribute
+# RaisesAttribute&lt;TPublisher&gt;
 
 Declares an event raised by an operation.
 

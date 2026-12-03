@@ -1,4 +1,4 @@
-# EventAttribute
+# EventAttribute&lt;TManager&gt;
 
 Declares a type as an event of the domain of TManager.
 

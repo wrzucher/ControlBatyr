@@ -25,7 +25,8 @@ internal sealed class ApiMetadata(string? documentDirectory, HashSet<Type> model
         return "A:" + member.Module.Assembly.GetName().Name + "|" + XmlComments.Id(member);
     }
 
-    internal BusinessModel Model(Type type, Func<Type, ImmutableArray<BusinessOperation>> operations)
+    internal BusinessModel Model(Type type, Func<Type, ImmutableArray<BusinessOperation>> operations,
+        Func<MemberInfo, ImmutableArray<BusinessRequirement>>? requirements = null)
     {
         var node = Node(type);
         if (type.IsEnum)
@@ -33,13 +34,15 @@ internal sealed class ApiMetadata(string? documentDirectory, HashSet<Type> model
             var values = type.GetFields(BindingFlags.Public | BindingFlags.Static)
                 .OrderBy(field => Convert.ToDecimal(field.GetRawConstantValue(), CultureInfo.InvariantCulture))
                 .ThenBy(field => field.MetadataToken).Select(field => new BusinessEnumValue(Node(field),
-                    Convert.ToString(field.GetRawConstantValue(), CultureInfo.InvariantCulture)!)).ToImmutableArray();
+                    Convert.ToString(field.GetRawConstantValue(), CultureInfo.InvariantCulture)!)
+                    { Requirements = requirements?.Invoke(field) ?? default }).ToImmutableArray();
             return new(node, true, [], [], values);
         }
         var properties = DataOf(type).Select(member =>
         {
             var info = member is PropertyInfo property ? NullableMetadata.Create(property) : NullableMetadata.Create((FieldInfo)member);
-            return new BusinessProperty(Node(member), Reference(info.Type, info, TupleNames(member)), Computed(member));
+            return new BusinessProperty(Node(member), Reference(info.Type, info, TupleNames(member)), Computed(member))
+                { Requirements = requirements?.Invoke(member) ?? default };
         }).ToImmutableArray();
         return new(node, false, properties, operations(type), [])
         {

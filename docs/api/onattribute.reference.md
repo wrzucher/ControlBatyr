@@ -1,4 +1,4 @@
-# OnAttribute reference
+# OnAttribute&lt;TPublisher&gt; reference
 
 [Library API](index.md) · [Overview](onattribute.md)
 
